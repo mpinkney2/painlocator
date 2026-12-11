@@ -128,7 +128,8 @@ function buildSessionExport(state, store) {
   const model = normalizeModelType(state.modelType);
   const entries = store.entries
     .filter(e => normalizeModelType(e.patientModel) === model)
-    .map(e => JSON.parse(JSON.stringify(e)));
+    .map(e => JSON.parse(JSON.stringify(e)))
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
 
   const created = entries.length
     ? entries.reduce((earliest, e) => (e.createdAt < earliest ? e.createdAt : earliest), entries[0].createdAt)
@@ -175,6 +176,7 @@ function validateSessionImport(data) {
   if (data.entries.length > 500) {
     return { valid: false, error: 'Session has too many entries (max 500).' };
   }
+  const seenIds = new Set();
   for (let i = 0; i < data.entries.length; i++) {
     const entry = data.entries[i];
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
@@ -183,17 +185,30 @@ function validateSessionImport(data) {
     if (entry.id != null && typeof entry.id !== 'string') {
       return { valid: false, error: `Entry ${i + 1} has an invalid id.` };
     }
-    if (entry.intensity != null) {
-      const n = Number(entry.intensity);
-      if (!Number.isFinite(n) || n < 0 || n > 10) {
-        return { valid: false, error: `Entry ${i + 1} has an invalid intensity.` };
-      }
+    if (entry.id) {
+      if (seenIds.has(entry.id)) return { valid: false, error: `Entry ${i + 1} has a duplicate id.` };
+      seenIds.add(entry.id);
+    }
+    if (typeof entry.intensity !== 'number' || !Number.isFinite(entry.intensity) || entry.intensity < 0 || entry.intensity > 10) {
+      return { valid: false, error: `Entry ${i + 1} must have a numeric pain intensity from 0 to 10.` };
+    }
+    if (typeof entry.createdAt !== 'string' || !Number.isFinite(Date.parse(entry.createdAt))) {
+      return { valid: false, error: `Entry ${i + 1} has a missing or invalid creation date.` };
     }
     if (entry.regions != null && !Array.isArray(entry.regions)) {
       return { valid: false, error: `Entry ${i + 1} regions must be an array.` };
     }
     if (Array.isArray(entry.regions) && entry.regions.length > 200) {
       return { valid: false, error: `Entry ${i + 1} has too many regions.` };
+    }
+    for (const region of entry.regions || []) {
+      if (!region || typeof region !== 'object' || Array.isArray(region) ||
+          !['front', 'back', 'left', 'right'].includes(region.view) ||
+          !Array.isArray(region.anchors) || !region.anchors.length ||
+          !region.anchors.every(a => a && typeof a.x === 'number' && typeof a.y === 'number' &&
+            Number.isFinite(a.x) && Number.isFinite(a.y) && a.x >= 0 && a.x <= 1 && a.y >= 0 && a.y <= 1)) {
+        return { valid: false, error: `Entry ${i + 1} contains an invalid pain region or coordinates.` };
+      }
     }
   }
   if (data.patient != null && (typeof data.patient !== 'object' || Array.isArray(data.patient))) {
