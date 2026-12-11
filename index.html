@@ -774,7 +774,7 @@
                   <i data-lucide="upload"></i> Import session
                 </button>
               </div>
-              <p class="modal-note export-note">Share the PDF at your visit. Everything stays on this device until you save or send a file.</p>
+              <p class="modal-note export-note">Share the PDF at your visit using a channel approved by your care team. Exported files may contain sensitive health information.</p>
             </div>
           </div>
 
@@ -818,7 +818,7 @@
         <button type="button" class="modal-close" data-close aria-label="Close">&times;</button>
       </div>
       <div class="modal-body">
-        <p class="modal-note">Give your clinician a clear pain map and timeline. Nothing leaves this device until you save or share a file.</p>
+        <p class="modal-note">Give your clinician a pain map and timeline. Exported files may contain sensitive health information. Use a channel approved by your care team.</p>
         <div class="export-actions">
           <button type="button" class="btn btn-primary btn-block" id="btnExportPdfModal">
             <i data-lucide="file-text"></i> Clinical report (PDF)
@@ -840,7 +840,7 @@
         <button type="button" class="modal-close" data-close aria-label="Close">&times;</button>
       </div>
       <div class="modal-body">
-        <p class="modal-note">Give your clinician a clear pain map. Nothing leaves this device until you save or send a file.</p>
+        <p class="modal-note">Give your clinician a pain map. Exported files may contain sensitive health information. Use a channel approved by your care team.</p>
         <div class="simple-sheet-actions">
           <button type="button" class="simple-sheet-action" id="btnSharePdf">
             <span class="simple-sheet-action-icon" aria-hidden="true">
@@ -981,7 +981,7 @@
         <button type="button" class="modal-close" data-close aria-label="Close">&times;</button>
       </div>
       <div class="modal-body simple-faces-body">
-        <p class="modal-note">Optional chart for your doctor. Drag the slider — smile means feels good, cry means unmentionable pain. Your body map stays available.</p>
+        <p class="modal-note">Optional visual aid for describing your pain. Choose the intensity that best represents your pain, regardless of your facial expression or mood. This is not a validated faces pain scale. Your body map stays available.</p>
         <div class="simple-faces-stage" aria-hidden="true">
           <svg id="facesPainSvg" class="simple-faces-svg" viewBox="0 0 140 140" role="img" aria-label="Pain face">
             <circle id="facesPainRing" class="simple-faces-ring" cx="70" cy="70" r="62" fill="none" stroke-width="4"></circle>
@@ -1006,8 +1006,8 @@
         <input type="range" id="facesIntensitySlider" class="simple-faces-slider" min="0" max="10" step="1" value="5"
           aria-valuemin="0" aria-valuemax="10" aria-valuenow="5" aria-valuetext="Hurts quite a bit, 5 out of 10" />
         <div class="simple-faces-ends" aria-hidden="true">
-          <span>Smile · feels good</span>
-          <span>Cry · worst pain</span>
+          <span>0 · No pain</span>
+          <span>10 · Worst imaginable pain</span>
         </div>
         <p class="simple-faces-status" id="facesPainStatus" hidden></p>
         <div class="simple-faces-actions">
