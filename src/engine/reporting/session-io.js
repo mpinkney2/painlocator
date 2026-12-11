@@ -46,13 +46,32 @@ function importSessionFromObject(session) {
   const model = session.patient?.model || 'adult-male';
   const view = session.patient?.view || 'front';
 
-  entryStore.entries = session.entries.map(e => createPainEntry(e));
-  entryStore.draftEntry = null;
-  entryStore.activeEntryId = entryStore.entries.length ? entryStore.entries[entryStore.entries.length - 1].id : null;
-  entryStore.selectedRegionIds = [];
-  entryStore._history = [entryStore._snapshot()];
-  entryStore._historyIndex = 0;
-  entryStore.save();
+  // Prepare the replacement before touching the current session.
+  const incoming = session.entries.map(e => createPainEntry(e));
+  if (entryStore.entries.length || entryStore.hasUnsavedDraft()) {
+    throw new Error('Import would replace existing pain records or an unfinished entry. Export your current session first. Import into an empty session only.');
+  }
+  const previous = {
+    entries: entryStore.entries,
+    draftEntry: entryStore.draftEntry,
+    activeEntryId: entryStore.activeEntryId,
+    selectedRegionIds: entryStore.selectedRegionIds,
+    _history: entryStore._history,
+    _historyIndex: entryStore._historyIndex,
+    dirty: entryStore.dirty
+  };
+  try {
+    entryStore.entries = incoming;
+    entryStore.draftEntry = null;
+    entryStore.activeEntryId = incoming.length ? incoming[incoming.length - 1].id : null;
+    entryStore.selectedRegionIds = [];
+    entryStore._history = [entryStore._snapshot()];
+    entryStore._historyIndex = 0;
+    entryStore.save();
+  } catch (error) {
+    Object.assign(entryStore, previous);
+    throw new Error('Unable to save the imported session. Existing records were preserved.');
+  }
 
   const canonical = typeof normalizeModelType === 'function' ? normalizeModelType(model) : model;
   state.modelType = canonical;
@@ -99,6 +118,10 @@ function importSessionFromObject(session) {
 
 function importSessionFromFile(file) {
   return new Promise((resolve, reject) => {
+    if (!file || file.size > 10 * 1024 * 1024) {
+      reject(new Error('Choose a session JSON file no larger than 10 MB.'));
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       try {
