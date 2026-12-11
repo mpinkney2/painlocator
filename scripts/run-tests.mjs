@@ -3007,6 +3007,44 @@ console.log('PainLocator tests\n');
   }
 }
 
+// --- Clinical session import and export integrity ---
+{
+  const s = createSandbox();
+  loadScript('src/engine/reporting/session-schema.js', s);
+  const entry = (overrides = {}) => ({ id: 'e1', intensity: 0,
+    createdAt: '2026-12-01T12:00:00Z', regions: [], ...overrides });
+  const validate = (...entries) => s.validateSessionImport({ schemaVersion: '1.0.0', entries }).valid;
+  test('clinical import preserves explicit zero and rejects ambiguous intensity', () => {
+    assert.equal(validate(entry()), true);
+    for (const intensity of ['8', '', null, undefined, NaN, Infinity, -1, 11]) {
+      assert.equal(validate(entry({ intensity })), false);
+    }
+  });
+  test('clinical import rejects invalid coordinates and views', () => {
+    const region = { view: 'front', anchors: [{ x: 0.2, y: 0.8 }] };
+    assert.equal(validate(entry({ regions: [region] })), true);
+    for (const invalid of [null, { ...region, view: 'unknown' },
+      { ...region, anchors: [] }, { ...region, anchors: [{ x: 1.2, y: 0.5 }] },
+      { ...region, anchors: [{ x: '0.2', y: 0.5 }] }]) {
+      assert.equal(validate(entry({ regions: [invalid] })), false);
+    }
+  });
+  test('clinical import rejects duplicate IDs and missing dates', () => {
+    assert.equal(validate(entry(), entry()), false);
+    assert.equal(validate(entry({ createdAt: undefined })), false);
+  });
+  test('clinical export aligns notes, regions and timeline entry numbers', () => {
+    const first = s.createPainEntry({ id: 'first', createdAt: '2026-12-01T12:00:00Z', note: 'First', regions: [s.createPainRegion({ view: 'front' })] });
+    const second = s.createPainEntry({ id: 'second', createdAt: '2026-12-02T12:00:00Z', note: 'Second' });
+    const result = s.buildSessionExport({ modelType: 'adult-male', view: 'front' }, { entries: [second, first] });
+    assert.equal(result.entries[0].id, 'first');
+    assert.equal(result.timeline[0].entryId, 'first');
+    assert.equal(result.regions[0].entryId, 'first');
+    assert.equal(result.regions[0].entryNumber, 1);
+    assert.ok(result.notes.aggregate.startsWith('Entry #1: First'));
+  });
+}
+
 await testQueue;
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
